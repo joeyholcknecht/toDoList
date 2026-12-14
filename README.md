@@ -16,5 +16,5 @@
 
 - `main.cpp` – Menu interface and input validation
 - `Task.h` / `Task.cpp` – `Task` class and `YYYY-MM-DD` date validation
-- `toDoList.h` / `ToDoList.cpp` – `ToDoList` storage (`std::vector`) and Insertion Sort
+- `ToDoList.h` / `ToDoList.cpp` – `ToDoList` storage (`std::vector`) and Insertion Sort
 - `TaskGraph.h` / `TaskGraph.cpp` – Directed Acyclic Graph (`std::map` adjacency list), cycle detection, DFS tree printing, and Kahn's Topological Sort

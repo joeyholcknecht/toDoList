@@ -183,6 +183,8 @@ void displayMainMenu() {
 }
 
 bool promptAndCreateTask(ToDoList& todoList, TaskGraph& taskGraph, int& outAssignedId) {
+    outAssignedId = 0;
+
     std::string name;
     if (!readNonEmptyString("Enter task name: ", "Task name cannot be empty.", name)) {
         return false;
@@ -202,6 +204,22 @@ bool promptAndCreateTask(ToDoList& todoList, TaskGraph& taskGraph, int& outAssig
     std::string dueDate;
     if (!readValidDate("Enter due date (YYYY-MM-DD): ", dueDate)) {
         return false;
+    }
+
+    std::cout << "\nReview New Task:\n";
+    std::cout << "  Name:        " << name << "\n";
+    std::cout << "  Description: " << (description.empty() ? "(None)" : description) << "\n";
+    std::cout << "  Status:      " << Task::statusToString(status) << "\n";
+    std::cout << "  Due Date:    " << dueDate << "\n";
+
+    bool confirmed = false;
+    if (!readConfirmation("Confirm adding this task? (y/n): ", confirmed)) {
+        return false;
+    }
+
+    if (!confirmed) {
+        std::cout << "Task addition canceled.\n";
+        return true;
     }
 
     outAssignedId = todoList.addTask(name, description, status, dueDate);
@@ -235,6 +253,11 @@ bool handleModifyTask(ToDoList& todoList, const TaskGraph& taskGraph) {
         return true;
     }
 
+    std::string pendingName = targetTask->getName();
+    std::string pendingDescription = targetTask->getDescription();
+    TaskStatus pendingStatus = targetTask->getStatus();
+    std::string pendingDueDate = targetTask->getDueDate();
+
     std::cout << "\nEditing Task [" << taskId << "]. Press Enter to keep an existing value.\n";
 
     std::string newNameInput;
@@ -243,7 +266,7 @@ bool handleModifyTask(ToDoList& todoList, const TaskGraph& taskGraph) {
     }
     std::string trimmedName = trimWhitespace(newNameInput);
     if (!trimmedName.empty()) {
-        targetTask->setName(trimmedName);
+        pendingName = trimmedName;
     }
 
     std::string newDescInput;
@@ -251,7 +274,7 @@ bool handleModifyTask(ToDoList& todoList, const TaskGraph& taskGraph) {
         return false;
     }
     if (!newDescInput.empty()) {
-        targetTask->setDescription(trimWhitespace(newDescInput));
+        pendingDescription = trimWhitespace(newDescInput);
     }
 
     std::cout << "Current status: " << targetTask->getStatusString() << "\n";
@@ -291,13 +314,13 @@ bool handleModifyTask(ToDoList& todoList, const TaskGraph& taskGraph) {
                 }
                 continue;
             }
-            targetTask->setStatus(TaskStatus::Completed);
+            pendingStatus = TaskStatus::Completed;
         }
         else if (statusChoice == 2) {
-            targetTask->setStatus(TaskStatus::InProgress);
+            pendingStatus = TaskStatus::InProgress;
         }
         else {
-            targetTask->setStatus(TaskStatus::NotStarted);
+            pendingStatus = TaskStatus::NotStarted;
         }
         break;
     }
@@ -313,11 +336,32 @@ bool handleModifyTask(ToDoList& todoList, const TaskGraph& taskGraph) {
             break;
         }
         if (Task::isValidDate(trimmedDate)) {
-            targetTask->setDueDate(trimmedDate);
+            pendingDueDate = trimmedDate;
             break;
         }
         std::cout << "Invalid date. Please use YYYY-MM-DD format with a valid calendar date.\n";
     }
+
+    std::cout << "\nReview Modified Task [" << taskId << "]:\n";
+    std::cout << "  Name:        " << pendingName << "\n";
+    std::cout << "  Description: " << (pendingDescription.empty() ? "(None)" : pendingDescription) << "\n";
+    std::cout << "  Status:      " << Task::statusToString(pendingStatus) << "\n";
+    std::cout << "  Due Date:    " << pendingDueDate << "\n";
+
+    bool confirmed = false;
+    if (!readConfirmation("Confirm modification? (y/n): ", confirmed)) {
+        return false;
+    }
+
+    if (!confirmed) {
+        std::cout << "Modification canceled.\n";
+        return true;
+    }
+
+    targetTask->setName(pendingName);
+    targetTask->setDescription(pendingDescription);
+    targetTask->setStatus(pendingStatus);
+    targetTask->setDueDate(pendingDueDate);
 
     std::cout << "Task [" << taskId << "] modified successfully.\n";
     return true;
@@ -442,11 +486,17 @@ bool handleCreateTaskAndDependency(ToDoList& todoList, TaskGraph& taskGraph) {
         if (!promptAndCreateTask(todoList, taskGraph, firstTaskId)) {
             return false;
         }
+        if (firstTaskId == 0) {
+            return true;
+        }
 
         std::cout << "\n--- Create Second Task ---\n";
         int secondTaskId = 0;
         if (!promptAndCreateTask(todoList, taskGraph, secondTaskId)) {
             return false;
+        }
+        if (secondTaskId == 0) {
+            return true;
         }
 
         std::cout << "\nChoose dependency direction:\n";
@@ -469,6 +519,9 @@ bool handleCreateTaskAndDependency(ToDoList& todoList, TaskGraph& taskGraph) {
     int newTaskId = 0;
     if (!promptAndCreateTask(todoList, taskGraph, newTaskId)) {
         return false;
+    }
+    if (newTaskId == 0) {
+        return true;
     }
 
     std::cout << "\nHow should the new task [" << newTaskId << "] be linked?\n";
@@ -500,6 +553,9 @@ bool handleCreateTaskAndDependency(ToDoList& todoList, TaskGraph& taskGraph) {
         std::cout << "\n--- Create Second New Task ---\n";
         if (!promptAndCreateTask(todoList, taskGraph, otherTaskId)) {
             return false;
+        }
+        if (otherTaskId == 0) {
+            return true;
         }
     }
 
